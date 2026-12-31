@@ -26,7 +26,7 @@
 //! // The search never makes the strip longer.
 //! let packed = pack_rectangles(560, &items, clearance, PackOptions::rounds(100))?;
 //! assert!(packed.strip_length <= packing.strip_length);
-//! # Ok::<(), stripnest::PackError<&str>>(())
+//! # Ok::<(), stripnest::PackError>(())
 //! ```
 
 #![forbid(unsafe_code)]
