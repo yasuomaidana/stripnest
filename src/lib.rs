@@ -8,7 +8,7 @@
 //! tries to keep small.
 //!
 //! ```
-//! use stripnest::{Clearance, Item, shelf_rectangles};
+//! use stripnest::{Clearance, Item, PackOptions, pack_rectangles, shelf_rectangles};
 //!
 //! let clearance = Clearance { item: 5, edge: 5, end: 5 };
 //! let items = [
@@ -22,6 +22,10 @@
 //! assert_eq!((packing.placements[1].x, packing.placements[1].y), (5, 5));
 //! assert_eq!((packing.placements[0].x, packing.placements[0].y), (130, 5));
 //! assert_eq!(packing.strip_length, 5 + 120 + 5 + 100 + 5);
+//!
+//! // The search never makes the strip longer.
+//! let packed = pack_rectangles(560, &items, clearance, PackOptions::rounds(100))?;
+//! assert!(packed.strip_length <= packing.strip_length);
 //! # Ok::<(), stripnest::PackError<&str>>(())
 //! ```
 
@@ -29,11 +33,16 @@
 #![deny(missing_docs)]
 
 mod error;
+mod options;
 mod packing;
+mod search;
 mod shelf;
+mod skyline;
 
 pub use error::{InvalidInput, PackError};
+pub use options::PackOptions;
 pub use packing::{Clearance, Item, Packing, Placement};
+pub use search::pack_rectangles;
 pub use shelf::shelf_rectangles;
 
 /// Runs the example of the README as a test.
