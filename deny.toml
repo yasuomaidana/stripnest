@@ -1,0 +1,16 @@
+# Licence and supply-chain policy. stripnest is MIT OR Apache-2.0, so its dependencies must be permissive too.
+
+[licenses]
+confidence-threshold = 0.9
+allow = ["Apache-2.0", "MIT"]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+
+[advisories]
+version = 2
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

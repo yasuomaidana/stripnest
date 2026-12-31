@@ -2,14 +2,23 @@
 name = "stripnest"
 version = "0.1.0"
 edition = "2024"
+# Checked by the workflow. The dependency `fair-split` needs it too.
+rust-version = "1.88"
 license = "MIT OR Apache-2.0"
-description = "Deterministic integer geometry for laying flat shapes out on a strip of fixed width"
+description = "Deterministic strip packing: places rectangles on a strip of fixed width, with clearances and integer coordinates"
 readme = "README.md"
 repository = "https://github.com/yasuomaidana/stripnest"
+documentation = "https://docs.rs/stripnest"
 keywords = ["packing", "strip-packing", "rectangles", "geometry", "deterministic"]
 categories = ["algorithms", "mathematics"]
-# Until the first release is decided.
-publish = false
+include = [
+    "/src/**/*.rs",
+    "/tests/**/*.rs",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/LICENSE-MIT",
+]
 
 [dependencies]
 fair-split = "0.2.0"

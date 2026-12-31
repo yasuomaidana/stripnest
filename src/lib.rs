@@ -1,11 +1,17 @@
-//! Deterministic integer geometry for laying flat shapes out on a strip of fixed width.
+//! Deterministic strip packing: places rectangles on a strip of fixed width and keeps the strip
+//! short.
+//!
+//! - [`pack_rectangles`] searches for a short strip until a round limit or a time limit.
+//! - [`shelf_rectangles`] places the rectangles row by row, tallest first. It is fast, and the
+//!   search is never longer than it.
 //!
 //! All coordinates are `i64` in a unit the caller chooses. No result contains a floating-point
-//! number, and the same input gives the same output on every platform. A result that does not fit
-//! its type is an error; nothing wraps or saturates.
+//! number. A result that does not fit its type is an error; nothing wraps or saturates.
 //!
-//! The strip has a fixed width on the x axis and starts at y = 0. Its length is what a packing
-//! tries to keep small.
+//! The strip has a fixed width on the x axis and starts at y = 0. Its length, along the y axis, is
+//! what a packing tries to keep small.
+//!
+//! # Example
 //!
 //! ```
 //! use stripnest::{Clearance, Item, PackOptions, pack_rectangles, shelf_rectangles};
@@ -28,6 +34,18 @@
 //! assert!(packed.strip_length <= packing.strip_length);
 //! # Ok::<(), stripnest::PackError>(())
 //! ```
+//!
+//! # Same input, same result
+//!
+//! The same input, seed and round limit give the same result on every platform, for one version of
+//! this crate. A time limit makes the number of rounds depend on the machine;
+//! [`Packing::rounds_completed`] is the round limit that reproduces such a result. A new minor
+//! version may use another search method and give other placements for the same input.
+//!
+//! # Platforms
+//!
+//! The crate needs `std`, for the clock behind the time limit. The clock is read only when a time
+//! limit is set.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
