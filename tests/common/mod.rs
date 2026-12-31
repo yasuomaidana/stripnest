@@ -62,10 +62,10 @@ fn rect<K: PartialEq>(
     if item.key != placement.key {
         return Err(Fault::Key(index));
     }
-    if placement.rotated && !item.may_turn {
+    if placement.turned && !item.may_turn {
         return Err(Fault::ForbiddenTurn(index));
     }
-    let (along_x, along_y) = if placement.rotated {
+    let (along_x, along_y) = if placement.turned {
         (item.height, item.width)
     } else {
         (item.width, item.height)

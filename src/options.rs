@@ -35,6 +35,9 @@ impl PackOptions {
     /// Stops when this much time has passed since the start of the call. How many rounds complete
     /// depends on the machine; [`Packing::rounds_completed`](crate::Packing::rounds_completed)
     /// reports the number.
+    ///
+    /// A limit so long that the clock cannot represent its end, such as [`Duration::MAX`], counts
+    /// as no time limit.
     pub const fn time(limit: Duration) -> Self {
         Self {
             seed: 0,
@@ -49,7 +52,8 @@ impl PackOptions {
         self
     }
 
-    /// The same options with this time limit.
+    /// The same options with this time limit. As in [`time`](Self::time), one that the clock cannot
+    /// represent counts as none.
     pub const fn with_time_limit(mut self, limit: Duration) -> Self {
         self.time_limit = Some(limit);
         self

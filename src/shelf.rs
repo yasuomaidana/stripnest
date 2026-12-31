@@ -10,7 +10,7 @@ struct Oriented {
     index: usize,
     width: i64,
     height: i64,
-    rotated: bool,
+    turned: bool,
 }
 
 /// Places the items in rows, tallest first, and returns placements in the order of the item list.
@@ -26,15 +26,15 @@ struct Oriented {
 ///
 /// - [`PackError::InvalidInput`] when the strip width or an item's side is not positive, or a
 ///   clearance is negative, also when the list is empty.
-/// - [`PackError::Infeasible`] for the first item that does not fit the width in any orientation it
-///   may take.
+/// - [`PackError::Infeasible`] for the first item of the list, as passed, that does not fit the width
+///   in any orientation it may take.
 /// - [`PackError::Overflow`] when the strip length does not fit in an `i64`, or the total item area
 ///   times 1,000,000 does not fit in an `i128`.
 pub fn shelf_rectangles<K: Clone>(
     strip_width: i64,
     items: &[Item<K>],
     clearance: Clearance,
-) -> Result<Packing<K>, PackError<K>> {
+) -> Result<Packing<K>, PackError> {
     validate(strip_width, items, clearance)?;
     let usable = usable_width(strip_width, clearance);
     let mut order: Vec<_> = items
@@ -62,15 +62,15 @@ pub fn shelf_rectangles<K: Clone>(
         let placement = &mut placements[item.index];
         placement.x = i64::try_from(x).map_err(|_| PackError::Overflow)?;
         placement.y = i64::try_from(y).map_err(|_| PackError::Overflow)?;
-        placement.rotated = item.rotated;
+        placement.turned = item.turned;
         x += width + gap;
     }
     Packing::from_valid_placements(strip_width, items, clearance, placements, top)
 }
 
 fn orient<K>(index: usize, item: &Item<K>, usable: i128) -> Oriented {
-    let rotated = !fits(item.width, usable);
-    let (width, height) = if rotated {
+    let turned = !fits(item.width, usable);
+    let (width, height) = if turned {
         (item.height, item.width)
     } else {
         (item.width, item.height)
@@ -79,7 +79,7 @@ fn orient<K>(index: usize, item: &Item<K>, usable: i128) -> Oriented {
         index,
         width,
         height,
-        rotated,
+        turned,
     }
 }
 
@@ -88,6 +88,6 @@ fn at_origin<K: Clone>(item: &Item<K>) -> Placement<K> {
         key: item.key.clone(),
         x: 0,
         y: 0,
-        rotated: false,
+        turned: false,
     }
 }
