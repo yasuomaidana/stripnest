@@ -36,7 +36,7 @@ fn accepts_the_valid_packing() {
 #[rstest]
 #[case::missing(|p: &mut Chars| { p.placements.pop(); }, Fault::Count)]
 #[case::wrong_order(|p: &mut Chars| p.placements.swap(0, 2), Fault::Key(0))]
-#[case::forbidden_turn(|p: &mut Chars| p.placements[2].rotated = true, Fault::ForbiddenTurn(2))]
+#[case::forbidden_turn(|p: &mut Chars| p.placements[2].turned = true, Fault::ForbiddenTurn(2))]
 #[case::left_edge(|p: &mut Chars| p.placements[0].x = 2, Fault::Edge(0))]
 #[case::right_edge(|p: &mut Chars| p.placements[2].x = 18, Fault::Edge(2))]
 #[case::start(|p: &mut Chars| p.placements[0].y = 3, Fault::End(0))]

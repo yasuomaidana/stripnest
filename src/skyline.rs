@@ -17,7 +17,7 @@ pub(crate) struct Piece {
     /// Whether it may also be placed in the other orientation.
     pub(crate) may_turn: bool,
     /// Whether this orientation is a turn of the item as given.
-    pub(crate) rotated: bool,
+    pub(crate) turned: bool,
 }
 
 impl Piece {
@@ -26,7 +26,7 @@ impl Piece {
         Self {
             width: self.height,
             height: self.width,
-            rotated: !self.rotated,
+            turned: !self.turned,
             ..self
         }
     }
@@ -43,7 +43,7 @@ pub(crate) struct Spot {
     pub(crate) index: usize,
     pub(crate) x: u64,
     pub(crate) y: u64,
-    pub(crate) rotated: bool,
+    pub(crate) turned: bool,
 }
 
 /// Why a layout was not completed.
@@ -132,7 +132,7 @@ impl Region {
                 index: piece.index,
                 x: skyline.place(&gap, &piece),
                 y,
-                rotated: piece.rotated,
+                turned: piece.turned,
             });
         }
         Ok(top)

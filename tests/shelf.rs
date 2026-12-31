@@ -8,7 +8,10 @@ use common::check_packing;
 use input::{any_input, feasible_input};
 use proptest::prelude::*;
 use rstest::rstest;
-use stripnest::{Clearance, InvalidInput, Item, PackError, Packing, shelf_rectangles};
+use stripnest::{
+    Clearance, InvalidInput, Item, PackError, PackOptions, Packing, pack_rectangles,
+    shelf_rectangles,
+};
 
 const NONE: Clearance = Clearance {
     item: 0,
@@ -19,7 +22,7 @@ const NONE: Clearance = Clearance {
 /// Position and turn of every item, in list order.
 fn layout<K>(packing: &Packing<K>) -> Vec<(i64, i64, bool)> {
     let placements = packing.placements.iter();
-    placements.map(|p| (p.x, p.y, p.rotated)).collect()
+    placements.map(|p| (p.x, p.y, p.turned)).collect()
 }
 
 fn turnable(width: i64, height: i64) -> Item<()> {
@@ -114,24 +117,43 @@ fn clearances_in_the_row_test(#[case] strip_width: i64, #[case] expected: Vec<(i
     assert_eq!(corners, expected);
 }
 
-/// PK-AC-04. Keys repeat on purpose: the index tells the items apart.
+/// PK-AC-04. The index counts from 0 in the list as given. Both functions sort the items, the shelf
+/// by height and the search by area, so in the last cases either order would give another index.
 #[rstest]
-#[case::too_wide(vec![Item::new('a', 90, 1), Item::new('b', 91, 1)], 1, 'b')]
-#[case::turn_does_not_help(vec![Item::new('a', 91, 91).with_may_turn(true)], 0, 'a')]
-#[case::turn_not_allowed(vec![Item::new('a', 91, 1)], 0, 'a')]
-#[case::first_of_several(
-    vec![Item::new('a', 1, 1), Item::new('a', 95, 1), Item::new('b', 99, 200)], 1, 'a'
+#[case::only_item(vec![Item::new((), 91, 1)], 0)]
+#[case::too_wide(vec![Item::new((), 90, 1), Item::new((), 91, 1)], 1)]
+#[case::turn_does_not_help(vec![turnable(91, 91)], 0)]
+#[case::after_a_turn(vec![turnable(91, 90), Item::new((), 91, 90)], 1)]
+#[case::larger_items_before_and_after(
+    vec![Item::new((), 20, 20), Item::new((), 91, 1), Item::new((), 90, 90)], 1
 )]
-fn infeasible_item_is_named(
-    #[case] items: Vec<Item<char>>,
-    #[case] index: usize,
-    #[case] key: char,
-) {
+#[case::first_of_several(
+    vec![Item::new((), 1, 1), Item::new((), 95, 1), Item::new((), 99, 200)], 1
+)]
+#[case::first_of_several_is_the_largest(
+    vec![Item::new((), 1, 1), Item::new((), 99, 200), Item::new((), 95, 1)], 1
+)]
+fn infeasible_item_is_named(#[case] items: Vec<Item<()>>, #[case] index: usize) {
     let clearance = Clearance { edge: 5, ..NONE };
-    assert_eq!(
-        shelf_rectangles(100, &items, clearance),
-        Err(PackError::Infeasible { index, key })
-    );
+    let error = Err(PackError::Infeasible { index });
+    assert_eq!(shelf_rectangles(100, &items, clearance), error);
+    let options = PackOptions::rounds(5);
+    assert_eq!(pack_rectangles(100, &items, clearance, options), error);
+}
+
+/// An error keeps nothing of the caller's, so `?` works in a function whose keys are borrowed.
+#[test]
+fn error_passes_on_with_a_borrowed_key() {
+    fn strip_length(name: &str, width: i64) -> Result<i64, Box<dyn std::error::Error>> {
+        let items = [Item::new(name, width, 5)];
+        let shelf = shelf_rectangles(10, &items, NONE)?;
+        let packing = pack_rectangles(10, &items, NONE, PackOptions::rounds(1))?;
+        Ok(shelf.strip_length.min(packing.strip_length))
+    }
+    let name = String::from("label");
+    assert_eq!(strip_length(&name, 10).unwrap(), 5);
+    let error = strip_length(&name, 11).unwrap_err().downcast::<PackError>();
+    assert_eq!(*error.unwrap(), PackError::Infeasible { index: 0 });
 }
 
 #[rstest]
@@ -205,7 +227,7 @@ fn empty_list(#[values(0, 7, i64::MAX)] distance: i64) {
 #[case::row_sum_past_64_bits(i64::MAX, vec![(i64::MAX, 1), (i64::MAX, 1)], NONE, Ok(2))]
 #[case::edge_clearance_is_infeasible(
     i64::MAX, vec![(1, 1)], Clearance { edge: i64::MAX, ..NONE },
-    Err(PackError::Infeasible { index: 0, key: () })
+    Err(PackError::Infeasible { index: 0 })
 )]
 #[case::all_largest(
     i64::MAX, vec![(i64::MAX, i64::MAX); 9], NONE, Err(PackError::Overflow)
@@ -221,7 +243,7 @@ fn limits(
     #[case] strip_width: i64,
     #[case] sides: Vec<(i64, i64)>,
     #[case] clearance: Clearance,
-    #[case] expected: Result<i64, PackError<()>>,
+    #[case] expected: Result<i64, PackError>,
 ) {
     let items: Vec<_> = sides
         .into_iter()
@@ -269,9 +291,12 @@ fn density_rounding(#[case] width: i64, #[case] strip_width: i64, #[case] ppm: u
     PackError::InvalidInput(InvalidInput::ItemHeight { index: 3 }),
     "invalid input: the height of item 3 is not positive"
 )]
-#[case(PackError::Infeasible { index: 4, key: 'k' }, "item 4 does not fit the width of the strip")]
-#[case(PackError::Overflow, "a result does not fit its integer type")]
-fn error_messages(#[case] error: PackError<char>, #[case] message: &str) {
+#[case(PackError::Infeasible { index: 4 }, "item 4 does not fit the width of the strip")]
+#[case(
+    PackError::Overflow,
+    "the strip length or the total item area is too large"
+)]
+fn error_messages(#[case] error: PackError, #[case] message: &str) {
     let error: Box<dyn std::error::Error> = Box::new(error);
     assert_eq!(error.to_string(), message);
 }
