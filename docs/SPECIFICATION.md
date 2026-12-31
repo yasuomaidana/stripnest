@@ -1,6 +1,6 @@
 # Strip Packing, Contour Offset, and Contour Length: Library Specification
 
-> First specification. Status: the rectangle types and the shelf placement of `PACK-1` are implemented; the rest is not. The survey of existing libraries (§8) came before any code.
+> First specification. Status: `PACK-1` is implemented except for grouping (item 7); the rest is not. The survey of existing libraries (§8) came before any code.
 
 ## 1. Purpose
 
@@ -33,13 +33,13 @@ It does no input or output, draws nothing, and knows nothing about what the shap
 
 ### `PACK-1` Rectangles on a strip
 
-Given `W`, a list of items, `d_item ≥ 0`, `d_edge ≥ 0`, `d_end ≥ 0`, a seed, and a time limit, a round limit, or both, return placements that satisfy every constraint and make the strip length small.
+Given `W`, a list of items, `d_item ≥ 0`, `d_edge ≥ 0`, `d_end ≥ 0`, a seed, and a time limit, a round limit, or both (at least one is required), return placements that satisfy every constraint and make the strip length small.
 
 1. **Validity.** No two placed rectangles are closer than `d_item`. No rectangle is closer than `d_edge` to x = 0 or x = `W`, or closer than `d_end` to y = 0 or to the strip's end. Every item is placed exactly once.
-2. **Infeasible input.** If an item cannot fit the width in any allowed orientation (its width, or the smaller of its two sides if it may be turned, plus twice `d_edge` exceeds `W`), the call fails and names the position and the key of the first such item in the list. Nothing is placed. When the input has several faults, the call reports the first in this order: strip width; item, edge, then end clearance; the first item in the list with a side that is not positive, width before height; the first item that cannot fit; overflow.
-3. **Determinism.** The same input and seed give the same placements on every platform. The time limit must not break this: the search proceeds in numbered rounds, the result reports the last completed round, and a caller who needs exact reproduction passes a round limit instead of a time limit. If the time limit ends before the first round completes, the result is the shelf result with zero completed rounds.
+2. **Infeasible input.** If an item cannot fit the width in any allowed orientation (its width, or the smaller of its two sides if it may be turned, plus twice `d_edge` exceeds `W`), the call fails and names the position and the key of the first such item in the list. Nothing is placed. When the input has several faults, the call reports the first in this order: strip width; item, edge, then end clearance; the first item in the list with a side that is not positive, width before height; the first item that cannot fit; overflow. The search needs the shelf result of item 4 to compare with, so it reports an overflow whenever the shelf placement does, even if a shorter packing would fit.
+3. **Determinism.** The same input and seed give the same placements on every platform. The time limit must not break this: the search proceeds in numbered rounds, the result reports the last completed round, and a caller who needs exact reproduction passes a round limit instead of a time limit. If the time limit ends before the first round completes, the result is the shelf result with zero completed rounds. The search may end before its limits when it can prove that it will find nothing shorter; the completed rounds it reports then still reproduce the result.
 4. **Baseline bound.** The result is never longer than the row-by-row placement of the items sorted by height (the "shelf" result), which the library also exposes as its own function. The shelf takes the items tallest first, equal heights in list order, and starts a new row when the next item does not fit the current one. Before sorting, an item is turned only when it does not fit the width as given.
-5. **Quality.** No optimality is promised. The library reports density so callers can measure it. The method (for example a skyline or guillotine heuristic with local improvement) is an implementation choice and may change between minor versions; determinism is per version.
+5. **Quality.** No optimality is promised. The library reports density so callers can measure it. The method (for example a skyline or guillotine heuristic with local improvement) is an implementation choice and may change between minor versions; determinism is per version. The current method fills the lowest gap of a skyline with the rectangle that suits it best, and improves the order of the rectangles by random swaps and turns, one per round. It keeps the item clearance along x or along y.
 6. **Scale.** A list of 2,000 items returns a valid result within the caller's time limit on one thread.
 7. **Grouping.** Optional: a caller may mark items that must stay in one contiguous band of the strip, so the strip can be cut across between groups.
 

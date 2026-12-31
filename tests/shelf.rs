@@ -1,8 +1,11 @@
 //! `shelf_rectangles` against `PACK-1` items 2 and 4 and the acceptance criteria.
 
 mod common;
+#[path = "common/input.rs"]
+mod input;
 
 use common::check_packing;
+use input::{any_input, feasible_input};
 use proptest::prelude::*;
 use rstest::rstest;
 use stripnest::{Clearance, InvalidInput, Item, PackError, Packing, shelf_rectangles};
@@ -290,32 +293,6 @@ fn no_floating_point_type() {
     assert!(files > 0);
 }
 
-/// A feasible input: at least one side of every item fits the usable width, and an item that needs
-/// the turn may turn. `unit` scales all lengths, up to sizes far beyond 32 bits.
-fn feasible_input() -> impl Strategy<Value = (i64, Vec<Item<usize>>, Clearance)> {
-    let distances = (0_i64..=20, 0_i64..=20, 0_i64..=20);
-    let unit = prop_oneof![Just(1_i64), Just(1_000), Just(1_000_000_007)];
-    (1_i64..=300, distances, unit).prop_flat_map(|(usable, (item, edge, end), unit)| {
-        let clearance = Clearance {
-            item: item * unit,
-            edge: edge * unit,
-            end: end * unit,
-        };
-        let sides = (1..=usable, 1_i64..=400, any::<bool>(), any::<bool>());
-        let items = prop::collection::vec(sides, 0..40).prop_map(move |list| {
-            let item = |(key, (fitting, other, swap, may_turn))| {
-                if swap && (may_turn || other <= usable) {
-                    Item::new(key, other * unit, fitting * unit).with_may_turn(may_turn)
-                } else {
-                    Item::new(key, fitting * unit, other * unit).with_may_turn(may_turn)
-                }
-            };
-            list.into_iter().enumerate().map(item).collect()
-        });
-        (Just((usable + 2 * edge) * unit), items, Just(clearance))
-    })
-}
-
 proptest! {
     /// PK-AC-01 on the shelf result, with the independent checker.
     #[test]
@@ -327,16 +304,7 @@ proptest! {
 
     /// Any input at all gives an answer without a panic, and an answer that is given is valid.
     #[test]
-    fn any_input_is_answered(
-        strip_width in any::<i64>(),
-        sides in prop::collection::vec((any::<i64>(), any::<i64>(), any::<bool>()), 0..6),
-        (item, edge, end) in any::<(i64, i64, i64)>(),
-    ) {
-        let items: Vec<_> = sides
-            .into_iter()
-            .map(|(width, height, may_turn)| Item::new((), width, height).with_may_turn(may_turn))
-            .collect();
-        let clearance = Clearance { item, edge, end };
+    fn any_input_is_answered((strip_width, items, clearance) in any_input()) {
         if let Ok(packing) = shelf_rectangles(strip_width, &items, clearance) {
             prop_assert_eq!(check_packing(strip_width, &items, clearance, &packing), Ok(()));
         }
