@@ -65,7 +65,7 @@ pub struct Placement<K> {
     /// Lower side of the item, after any turn.
     pub y: i64,
     /// Whether the item was turned by 90 degrees, so that its width lies along the y axis.
-    pub rotated: bool,
+    pub turned: bool,
 }
 
 /// A complete packing.
@@ -94,7 +94,7 @@ impl<K> Packing<K> {
         clearance: Clearance,
         placements: Vec<Placement<K>>,
         top: i128,
-    ) -> Result<Self, PackError<K>> {
+    ) -> Result<Self, PackError> {
         let strip_length = if items.is_empty() {
             0
         } else {
@@ -113,7 +113,7 @@ fn density_ppm<K>(
     strip_width: i64,
     items: &[Item<K>],
     strip_length: i64,
-) -> Result<u32, PackError<K>> {
+) -> Result<u32, PackError> {
     if items.is_empty() {
         return Ok(0);
     }
@@ -131,11 +131,11 @@ fn density_ppm<K>(
 
 /// Checks all arguments, in the order that [`PackError`] documents. After this, every item fits the
 /// strip's width in at least one orientation that it may take.
-pub(crate) fn validate<K: Clone>(
+pub(crate) fn validate<K>(
     strip_width: i64,
     items: &[Item<K>],
     clearance: Clearance,
-) -> Result<(), PackError<K>> {
+) -> Result<(), PackError> {
     if let Some(reason) = invalid_strip(strip_width, clearance)
         .or_else(|| items.iter().enumerate().find_map(invalid_item))
     {
@@ -145,10 +145,7 @@ pub(crate) fn validate<K: Clone>(
     let infeasible =
         |item: &Item<K>| !fits(item.width, usable) && !(item.may_turn && fits(item.height, usable));
     match items.iter().position(infeasible) {
-        Some(index) => Err(PackError::Infeasible {
-            index,
-            key: items[index].key.clone(),
-        }),
+        Some(index) => Err(PackError::Infeasible { index }),
         None => Ok(()),
     }
 }

@@ -60,7 +60,7 @@ fn digest(packing: &Packing<usize>) -> u64 {
     let totals = [packing.strip_length, i64::from(packing.density_ppm)];
     let placements = packing.placements.iter();
     placements
-        .flat_map(|p| [p.x, p.y, i64::from(p.rotated)])
+        .flat_map(|p| [p.x, p.y, i64::from(p.turned)])
         .chain(totals)
         .flat_map(i64::to_le_bytes)
         .fold(0xCBF2_9CE4_8422_2325, |hash, byte| {
@@ -132,7 +132,7 @@ fn shelf_result_without_a_round(#[case] items: Vec<Item<usize>>, #[case] options
 fn same_layout_on_every_platform() {
     let packing = pack_mixed(&mixed_items(8), PackOptions::rounds(50).with_seed(7));
     let placements = packing.placements.iter();
-    let layout: Vec<_> = placements.map(|p| (p.x, p.y, p.rotated)).collect();
+    let layout: Vec<_> = placements.map(|p| (p.x, p.y, p.turned)).collect();
     let expected = [
         (477, 77, false),
         (7, 3, true),
@@ -180,7 +180,7 @@ fn two_thousand_items(#[case] options: PackOptions) {
 #[rstest]
 #[case::infeasible(
     100, vec![Item::new('a', 90, 1), Item::new('b', 91, 1)], Clearance { edge: 5, ..NONE },
-    PackError::Infeasible { index: 1, key: 'b' }
+    PackError::Infeasible { index: 1 }
 )]
 #[case::strip(0, vec![], NONE, PackError::InvalidInput(InvalidInput::StripWidth))]
 #[case::clearance(
@@ -204,7 +204,7 @@ fn faults(
     #[case] strip_width: i64,
     #[case] items: Vec<Item<char>>,
     #[case] clearance: Clearance,
-    #[case] error: PackError<char>,
+    #[case] error: PackError,
     #[values(PackOptions::rounds(0), PackOptions::rounds(20))] options: PackOptions,
 ) {
     assert_eq!(

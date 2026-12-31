@@ -36,7 +36,7 @@ It does no input or output, draws nothing, and knows nothing about what the shap
 Given `W`, a list of items, `d_item ≥ 0`, `d_edge ≥ 0`, `d_end ≥ 0`, a seed, and a time limit, a round limit, or both (at least one is required), return placements that satisfy every constraint and make the strip length small.
 
 1. **Validity.** No two placed rectangles are closer than `d_item`. No rectangle is closer than `d_edge` to x = 0 or x = `W`, or closer than `d_end` to y = 0 or to the strip's end. Every item is placed exactly once.
-2. **Infeasible input.** If an item cannot fit the width in any allowed orientation (its width, or the smaller of its two sides if it may be turned, plus twice `d_edge` exceeds `W`), the call fails and names the position and the key of the first such item in the list. Nothing is placed. When the input has several faults, the call reports the first in this order: strip width; item, edge, then end clearance; the first item in the list with a side that is not positive, width before height; the first item that cannot fit; overflow. The search needs the shelf result of item 4 to compare with, so it reports an overflow whenever the shelf placement does, even if a shorter packing would fit.
+2. **Infeasible input.** If an item cannot fit the width in any allowed orientation (its width, or the smaller of its two sides if it may be turned, plus twice `d_edge` exceeds `W`), the call fails and names the position of the item, counted from 0 in the list as the caller passed it. When several items do not fit, it is the first of them in that list. Nothing is placed. When the input has several faults, the call reports the first in this order: strip width; item, edge, then end clearance; the first item in the list with a side that is not positive, width before height; the first item that cannot fit; overflow. The search needs the shelf result of item 4 to compare with, so it reports an overflow whenever the shelf placement does, even if a shorter packing would fit.
 3. **Determinism.** The same input and seed give the same placements on every platform. The time limit must not break this: the search proceeds in numbered rounds, the result reports the last completed round, and a caller who needs exact reproduction passes a round limit instead of a time limit. If the time limit ends before the first round completes, the result is the shelf result with zero completed rounds. The search may end before its limits when it can prove that it will find nothing shorter; the completed rounds it reports then still reproduce the result.
 4. **Baseline bound.** The result is never longer than the row-by-row placement of the items sorted by height (the "shelf" result), which the library also exposes as its own function. The shelf takes the items tallest first, equal heights in list order, and starts a new row when the next item does not fit the current one. Before sorting, an item is turned only when it does not fit the width as given.
 5. **Quality.** No optimality is promised. The library reports density so callers can measure it. The method (for example a skyline or guillotine heuristic with local improvement) is an implementation choice and may change between minor versions; determinism is per version. The current method fills the lowest gap of a skyline with the rectangle that suits it best, and improves the order of the rectangles by random swaps and turns, one per round. It keeps the item clearance along x or along y.
@@ -76,8 +76,8 @@ Item { key, width, height, may_turn }
 Clearance { item, edge, end }
 PackOptions { seed, time_limit, round_limit }
 Packing { placements: Vec<Placement>, strip_length, density_ppm, rounds_completed }
-Placement { key, x, y, rotated }
-PackError = InvalidInput(reason) | Infeasible { index, key } | Overflow
+Placement { key, x, y, turned }
+PackError = InvalidInput(reason) | Infeasible { index } | Overflow
 CornerStyle = Mitre { limit } | Bevel | Round { max_deviation }
 Tour { stops: Vec<Stop { contour_index, entry_point }>, travel_length }
 GeometryError = InvalidContour | Overflow
@@ -90,7 +90,7 @@ Names are indicative. `shelf_rectangles` reports zero completed rounds. The opti
 - **PK-AC-01** For any generated input that is feasible, every placement satisfies the item, edge, and end clearances (property test with an independent checker).
 - **PK-AC-02** For any feasible input, the packed strip length is less than or equal to the shelf strip length.
 - **PK-AC-03** The same input, seed, and round limit give byte-identical output on two platforms.
-- **PK-AC-04** An infeasible item is reported by key and no partial result is returned.
+- **PK-AC-04** An infeasible item is reported by its position in the list as passed, the first when there are several, and no partial result is returned.
 - **PK-AC-05** The outward mitre offset of an axis-aligned rectangle is exact when the mitre limit is at least √2; the outward offset of a convex polygon contains the original; the inward offset by more than the inradius is empty.
 - **PK-AC-06** The reported contour length of a set of axis-aligned rectangles equals the sum of their perimeters exactly.
 - **PK-AC-07** The visiting order contains every contour exactly once.

@@ -33,7 +33,7 @@ use crate::{Clearance, Item, PackError, PackOptions, Packing, Placement, shelf_r
 /// let packing = pack_rectangles(100, &items, clearance, PackOptions::rounds(100))?;
 /// assert_eq!(packing.strip_length, 50);
 /// assert_eq!(shelf_rectangles(100, &items, clearance)?.strip_length, 59);
-/// # Ok::<(), stripnest::PackError<()>>(())
+/// # Ok::<(), stripnest::PackError>(())
 /// ```
 ///
 /// # Errors
@@ -45,7 +45,7 @@ pub fn pack_rectangles<K: Clone>(
     items: &[Item<K>],
     clearance: Clearance,
     options: PackOptions,
-) -> Result<Packing<K>, PackError<K>> {
+) -> Result<Packing<K>, PackError> {
     // A limit that the clock cannot represent is no limit.
     let deadline = options
         .time_limit
@@ -179,7 +179,7 @@ fn lay_flat<K>(index: usize, item: &Item<K>, usable: i128, gap: u64) -> Piece {
         width: item.width.unsigned_abs() + gap,
         height: item.height.unsigned_abs() + gap,
         may_turn: item.may_turn && fits(item.width, usable) && fits(item.height, usable),
-        rotated: false,
+        turned: false,
     };
     let only_turned = !fits(item.width, usable);
     if only_turned || (as_given.may_turn && item.height > item.width) {
@@ -203,7 +203,7 @@ fn place<K: Clone>(
     items: &[Item<K>],
     clearance: Clearance,
     spots: &[Spot],
-) -> Result<Vec<Placement<K>>, PackError<K>> {
+) -> Result<Vec<Placement<K>>, PackError> {
     let mut spots = spots.to_vec();
     spots.sort_unstable_by_key(|spot| spot.index);
     let coordinate = |offset: u64, clearance: i64| {
@@ -217,7 +217,7 @@ fn place<K: Clone>(
                 key: item.key.clone(),
                 x: coordinate(spot.x, clearance.edge)?,
                 y: coordinate(spot.y, clearance.end)?,
-                rotated: spot.rotated,
+                turned: spot.turned,
             })
         })
         .collect()
