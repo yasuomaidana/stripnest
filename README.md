@@ -8,7 +8,7 @@ Deterministic strip packing in Rust: places rectangles on a strip of fixed width
 - The same input, seed and round limit give the same result on every platform.
 - One small dependency, no input or output, no unsafe code in this crate.
 
-**Status:** not released yet, so it is not on crates.io.
+Add it with `cargo add stripnest`.
 
 ## Example
 

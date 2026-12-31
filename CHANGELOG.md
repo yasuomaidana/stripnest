@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format is [Keep a Cha
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-31
+
 First release: rectangles on a strip of fixed width. The minimum Rust version is 1.88.
 
 ### Added
@@ -12,4 +14,5 @@ First release: rectangles on a strip of fixed width. The minimum Rust version is
 - `shelf_rectangles`: row-by-row placement of rectangles on a strip, tallest first.
 - Rectangle types (`Item`, `Clearance`, `Placement`, `Packing`), and errors that say which argument or item is wrong (`PackError`, `InvalidInput`).
 
-[Unreleased]: https://github.com/yasuomaidana/stripnest/commits/main
+[Unreleased]: https://github.com/yasuomaidana/stripnest/compare/v0.1.0...main
+[0.1.0]: https://github.com/yasuomaidana/stripnest/releases/tag/v0.1.0

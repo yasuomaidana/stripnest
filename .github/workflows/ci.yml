@@ -97,9 +97,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      # `cargo publish --dry-run` refuses a crate with `publish = false`. `cargo package` builds the same archive.
       - run: cargo package --list --locked
-      - run: cargo package --locked
+      # Builds the archive and stops before the upload, so it needs no token.
+      - run: cargo publish --dry-run --locked
 
   private-refs:
     name: Private references

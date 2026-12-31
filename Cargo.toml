@@ -19,8 +19,6 @@ include = [
     "/LICENSE",
     "/LICENSE-MIT",
 ]
-# Until the first release is decided.
-publish = false
 
 [dependencies]
 fair-split = "0.2.0"
