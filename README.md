@@ -26,7 +26,7 @@ assert_eq!(packing.strip_length, 215); // `shelf_rectangles` needs 410.
 
 // One placement per item, in the order of the list.
 let tall = &packing.placements[1];
-assert_eq!((tall.key, tall.rotated), ("tall", true));
+assert_eq!((tall.key, tall.turned), ("tall", true));
 ```
 
 `tall.x` and `tall.y` are the lower-left corner of the item after any turn.
@@ -42,7 +42,7 @@ Neither promises the shortest possible strip. `Packing::density_ppm` reports how
 
 `PackOptions::rounds` gives the same result every time. `PackOptions::time` stops after a given time instead, and `rounds_completed` in its result is the round limit that reproduces it. A very high round limit alone can run for a very long time: add a time limit.
 
-Input that cannot be packed is an error that says which argument or item is wrong. A result that does not fit in 64 bits is an error too, never a wrong number.
+Input that cannot be packed is an error that says which argument is wrong, or gives the position of the first item that does not fit, from 0 in the list as passed. A result that does not fit in 64 bits is an error too, never a wrong number.
 
 ## Not included
 

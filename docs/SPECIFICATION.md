@@ -12,9 +12,9 @@ It does no input or output, draws nothing, and knows nothing about what the shap
 
 | Item | Release |
 |---|---|
-| `PACK-1` Rectangles on a strip with clearance and right-angle rotation, without grouping (item 7) | First |
-| `OFFSET-1` Offset of a closed polygon | Later |
-| `PATH-1` Length and visiting order of closed contours | Later |
+| `PACK-1` Rectangles on a strip with clearance and right-angle rotation, without grouping (item 7) | First (proposed) |
+| `OFFSET-1` Offset of a closed polygon | Later (proposed) |
+| `PATH-1` Length and visiting order of closed contours | Later (proposed) |
 | `PACK-2` Simple polygons on a strip (true-shape) behind the `PACK-1` interface | Later |
 | Free rotation, shapes with holes placed inside other shapes, several strips | Not planned |
 
@@ -118,11 +118,11 @@ Existing open-source libraries for rectangle packing, irregular nesting, and pol
 ## 9. Open Questions
 
 1. Library name and licence. Settled: `stripnest`, under MIT or Apache-2.0 at the user's option.
-2. Is the grouping option of `PACK-1` item 7 needed in the first release? Settled: no.
+2. Is the grouping option of `PACK-1` item 7 needed in the first release? Proposed: no.
 3. Should `PATH-1` length be returned as a rational with a stated error bound instead of a rounded integer? An exact rational is not possible in general (`PATH-1` item 1).
-4. Which of the candidate additions of §10 belong in the first release? Settled: none.
+4. Which of the candidate additions of §10 belong in the first release? Proposed: none.
 
-## 10. Candidate Additions (not in the first release)
+## 10. Candidate Additions (not in the first release unless decided)
 
 Each is a general geometric function. None changes the existing requirements of `PACK-1`, `OFFSET-1`, or `PATH-1`; the area function would be added to `PATH-1` as item 4.
 
