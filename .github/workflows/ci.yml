@@ -1,0 +1,74 @@
+name: ci
+permissions:
+  contents: read
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to a pull request cancels its outdated run. Runs on main are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Format and clippy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+
+  test:
+    name: Tests on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --all-features --locked
+      # Arithmetic that overflows panics in a debug build and wraps in a release build: both must report an error.
+      - run: cargo test --workspace --all-features --locked --release
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo doc --workspace --all-features --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  private-refs:
+    name: Private references
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The guard must fail on a match and pass without one. The patterns here are made up.
+      - name: The guard finds a planted reference
+        run: |
+          rc=0; PRIVATE_REFS='fixed width' bash scripts/check-private-refs.sh || rc=$?
+          test "$rc" -eq 1
+          PRIVATE_REFS='no-such-word-[0-9]{9}' bash scripts/check-private-refs.sh
+      # The real denylist is never committed and this workflow uses no secrets, so the guard says "skipped" here.
+      # Contributors who hold the list run it before each push.
+      - name: Check tracked files and commit messages
+        env:
+          RANGE: ${{ github.event.pull_request.base.sha || github.event.before }}..${{ github.event.pull_request.head.sha || github.sha }}
+        run: bash scripts/check-private-refs.sh "$RANGE"
