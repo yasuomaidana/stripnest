@@ -1,0 +1,22 @@
+[package]
+name = "stripnest"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Deterministic integer geometry for laying flat shapes out on a strip of fixed width"
+readme = "README.md"
+repository = "https://github.com/yasuomaidana/stripnest"
+keywords = ["packing", "strip-packing", "rectangles", "geometry", "deterministic"]
+categories = ["algorithms", "mathematics"]
+# Until the first release is decided.
+publish = false
+
+[dependencies]
+fair-split = "0.2.0"
+
+[dev-dependencies]
+proptest = "1"
+rstest = "0.28.0"
+
+[lints.clippy]
+float_arithmetic = "deny"

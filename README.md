@@ -10,7 +10,21 @@ All coordinates are 64-bit integers in a unit the caller chooses. No floating-po
 
 ## Status
 
-Proposed. Nothing is implemented yet. See [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) for the requirements and acceptance criteria, and [`docs/SURVEY.md`](docs/SURVEY.md) for the survey of existing libraries that comes first.
+In development, not released. The rectangle types and the row-by-row ("shelf") placement work; the packing search, the offset and the contour functions are not written yet. See [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) for the requirements and acceptance criteria, and [`docs/SURVEY.md`](docs/SURVEY.md) for the survey of existing libraries.
+
+## Example
+
+```rust
+use stripnest::{Clearance, Item, shelf_rectangles};
+
+let clearance = Clearance { item: 5, edge: 5, end: 5 };
+let items = [
+    Item::new("wide", 250, 100),
+    Item::new("square", 120, 120).with_may_turn(true),
+];
+let packing = shelf_rectangles(560, &items, clearance).unwrap();
+assert_eq!(packing.strip_length, 130);
+```
 
 ## Licence
 
