@@ -1,12 +1,12 @@
 # Strip Packing, Contour Offset, and Contour Length: Library Specification
 
-> First specification. Status: `PACK-1` is implemented except for grouping (item 7); the rest is not. The survey of existing libraries (§8) came before any code.
+> First specification. Status: `PACK-1` is implemented except for grouping (item 7); `PACK-2` supports 0° and optional 90° rotations ([implementation](POLYGON-PACKING.md)). General offsets and tool paths remain open. The survey of existing libraries (§8) came before any code.
 
 ## 1. Purpose
 
 Many cut-from-roll processes share one problem: place a set of flat shapes on a strip of fixed width so that the strip is as short as possible, keep a gap between shapes, then cut around each shape. This library provides the three geometric functions that problem needs, with integer coordinates and deterministic results.
 
-It does no input or output, draws nothing, and knows nothing about what the shapes are.
+The geometry core works in memory and is independent of artwork. The optional `print` module renders a lossless sheet and separate cutting paths from RGBA8 inputs.
 
 ## 2. Scope
 
@@ -15,7 +15,7 @@ It does no input or output, draws nothing, and knows nothing about what the shap
 | `PACK-1` Rectangles on a strip with clearance and right-angle rotation, without grouping (item 7) | First |
 | `OFFSET-1` Offset of a closed polygon | Later |
 | `PATH-1` Length and visiting order of closed contours | Later |
-| `PACK-2` Simple polygons on a strip (true-shape) behind the `PACK-1` interface | Later |
+| `PACK-2` Simple polygons on a strip (true-shape) behind the `PACK-1` interface | Initial quarter-turn implementation |
 | Free rotation, shapes with holes placed inside other shapes, several strips | Not planned |
 
 ## 3. Concepts
@@ -66,6 +66,7 @@ The same call as `PACK-1` with items given as contours. Placement by bounding re
 ## 5. Interface Sketch
 
 ```
+pack_polygons(strip_width, items, clearance, options)   -> Result<Packing, PackError>
 pack_rectangles(strip_width, items, clearance, options) -> Result<Packing, PackError>
 shelf_rectangles(strip_width, items, clearance)         -> Result<Packing, PackError>
 offset_polygon(contour, distance, corner_style)         -> Result<Vec<Contour>, GeometryError>

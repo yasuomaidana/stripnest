@@ -5,7 +5,7 @@ edition = "2024"
 # Checked by the workflow. The dependency `fair-split` needs it too.
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
-description = "Deterministic strip packing: places rectangles on a strip of fixed width, with clearances and integer coordinates"
+description = "Deterministic strip packing: rectangles and irregular polygons with integer clearances and optional print sheets"
 readme = "README.md"
 repository = "https://github.com/yasuomaidana/stripnest"
 documentation = "https://docs.rs/stripnest"
@@ -22,6 +22,7 @@ include = [
 
 [dependencies]
 fair-split = "0.2.0"
+png = { version = "0.18.1", optional = true }
 
 [dev-dependencies]
 proptest = "1"
@@ -29,3 +30,6 @@ rstest = "0.28.0"
 
 [lints.clippy]
 float_arithmetic = "deny"
+
+[features]
+print = ["dep:png"]

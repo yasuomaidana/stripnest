@@ -1,6 +1,7 @@
-//! Deterministic strip packing: places rectangles on a strip of fixed width and keeps the strip
+//! Deterministic strip packing: places rectangles or simple polygons on a strip of fixed width and keeps the strip
 //! short.
 //!
+//! - [`pack_polygons`] nests artwork footprints, with optional knife paths via [`PolygonItem::place_path`].
 //! - [`pack_rectangles`] searches for a short strip until a round limit or a time limit.
 //! - [`shelf_rectangles`] places the rectangles row by row, tallest first. It is fast, and the
 //!   search is never longer than it.
@@ -53,6 +54,9 @@
 mod error;
 mod options;
 mod packing;
+mod polygon;
+#[cfg(feature = "print")]
+pub mod print;
 mod search;
 mod shelf;
 mod skyline;
@@ -60,6 +64,7 @@ mod skyline;
 pub use error::{InvalidInput, PackError};
 pub use options::PackOptions;
 pub use packing::{Clearance, Item, Packing, Placement};
+pub use polygon::{Point, PolygonItem, pack_polygons, rectangular_mask};
 pub use search::pack_rectangles;
 pub use shelf::shelf_rectangles;
 

@@ -51,6 +51,34 @@ pub fn pack_rectangles<K: Clone>(
         .time_limit
         .and_then(|limit| Instant::now().checked_add(limit));
     let shelf = shelf_rectangles(strip_width, items, clearance)?;
+    search(
+        strip_width,
+        items,
+        clearance,
+        options,
+        shelf,
+        deadline,
+        None,
+    )
+}
+
+// A polygon pass and a skyline pass commit as one replayable round.
+pub(crate) enum Progress {
+    Continue,
+    Optimal,
+    Expired,
+}
+type Pass<'a> = &'a mut dyn FnMut(&[Piece], Option<Instant>) -> Progress;
+
+pub(crate) fn search<K: Clone>(
+    strip_width: i64,
+    items: &[Item<K>],
+    clearance: Clearance,
+    options: PackOptions,
+    shelf: Packing<K>,
+    deadline: Option<Instant>,
+    pass: Option<Pass<'_>>,
+) -> Result<Packing<K>, PackError> {
     if items.is_empty() {
         return Ok(shelf);
     }
@@ -58,7 +86,7 @@ pub fn pack_rectangles<K: Clone>(
     // Between the two end clearances, with the item clearance above the highest item.
     let shelf_top = shelf.strip_length.unsigned_abs() - 2 * clearance.end.unsigned_abs() + gap;
     let mut search = Search::new(strip_width, items, clearance, shelf_top, deadline);
-    let rounds = search.run(options);
+    let rounds = search.run(options, pass);
     let mut packing = if search.best.is_empty() {
         shelf
     } else {
@@ -129,16 +157,28 @@ impl Search {
     ///
     /// The first round uses the sequence as it is: largest area first. Every later one makes one
     /// random change and keeps it unless the layout becomes longer than the last one kept.
-    fn run(&mut self, options: PackOptions) -> u64 {
+    fn run(&mut self, options: PackOptions, mut pass: Option<Pass<'_>>) -> u64 {
         let limit = options.round_limit.unwrap_or(u64::MAX);
         let mut random = Random(options.seed);
         let mut kept_top = u64::MAX;
         let mut spots = Vec::with_capacity(self.sequence.len());
         let mut rounds = 0;
-        while rounds < limit && self.best_top > self.least_top {
+        // Bounding boxes can tile the strip while their interiors still have gaps.
+        while rounds < limit && (self.best_top > self.least_top || pass.is_some()) {
             let change = (rounds > 0).then(|| self.random_change(&mut random));
             self.apply(change);
-            match self.region.fill(&self.sequence, kept_top, &mut spots) {
+            let layout = self.region.fill(&self.sequence, kept_top, &mut spots);
+            let optimal = match (&mut pass, &layout) {
+                (Some(run), Ok(_) | Err(Stop::TooLong)) => {
+                    match run(&self.sequence, self.region.deadline) {
+                        Progress::Expired => break,
+                        Progress::Optimal => true,
+                        Progress::Continue => false,
+                    }
+                }
+                _ => false,
+            };
+            match layout {
                 Ok(top) => {
                     kept_top = top;
                     if top < self.best_top {
@@ -150,6 +190,9 @@ impl Search {
                 Err(Stop::OutOfTime) => break,
             }
             rounds += 1;
+            if optimal {
+                break;
+            }
         }
         rounds
     }
