@@ -1,0 +1,17 @@
+[package]
+name = "stripnest-sparrow"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+stripnest = { path = "../..", version = "0.1" }
+jagua-rs = { version = "=2.0.0", features = ["spp"] }
+sparrow = { version = "=0.3.0", git = "https://github.com/JeroenGar/sparrow", rev = "07f8bf53dc4d517f2b7c18a07047365e80a2c0d9" }
+rand = "0.10"
+anyhow = "1"
+
+[dev-dependencies]
+stripnest = { path = "../..", version = "0.1", features = ["print"] }

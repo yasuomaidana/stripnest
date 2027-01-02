@@ -306,14 +306,20 @@ fn error_messages(#[case] error: PackError, #[case] message: &str) {
 fn no_floating_point_type() {
     let sources = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
     let mut files = 0;
-    for entry in std::fs::read_dir(sources).unwrap() {
-        let path = entry.unwrap().path();
-        assert!(path.is_file(), "{path:?}: extend this test to directories");
-        let source = std::fs::read_to_string(&path).unwrap();
-        for name in ["f16", "f32", "f64", "f128"] {
-            assert!(!source.contains(name), "{path:?} names {name}");
+    let mut dirs = vec![std::path::PathBuf::from(sources)];
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                dirs.push(path);
+                continue;
+            }
+            let source = std::fs::read_to_string(&path).unwrap();
+            for name in ["f16", "f32", "f64", "f128"] {
+                assert!(!source.contains(name), "{path:?} names {name}");
+            }
+            files += 1;
         }
-        files += 1;
     }
     assert!(files > 0);
 }

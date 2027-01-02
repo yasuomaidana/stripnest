@@ -19,7 +19,7 @@ pub enum PackError {
         /// Position of the item in the list as the caller passed it, from 0.
         index: usize,
     },
-    /// The strip length does not fit in 64 bits, or the total item area times 1,000,000 does not
+    /// A coordinate or span does not fit in 64 bits, the strip length does not fit in 64 bits, or the total item area times 1,000,000 does not
     /// fit in a signed 128-bit integer (an area above about 1.7 × 10^32).
     Overflow,
 }
@@ -36,6 +36,11 @@ pub enum InvalidInput {
     EdgeClearance,
     /// The end clearance is negative.
     EndClearance,
+    /// A contour is degenerate or self-intersecting.
+    Contour {
+        /// Position in the input list.
+        index: usize,
+    },
     /// The width of an item is not positive.
     ItemWidth {
         /// Position of the item in the list as the caller passed it, from 0.
@@ -55,6 +60,7 @@ impl fmt::Display for InvalidInput {
             Self::ItemClearance => f.write_str("the item clearance is negative"),
             Self::EdgeClearance => f.write_str("the edge clearance is negative"),
             Self::EndClearance => f.write_str("the end clearance is negative"),
+            Self::Contour { index } => write!(f, "invalid contour for item {index}"),
             Self::ItemWidth { index } => write!(f, "the width of item {index} is not positive"),
             Self::ItemHeight { index } => write!(f, "the height of item {index} is not positive"),
         }

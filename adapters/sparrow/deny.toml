@@ -1,0 +1,22 @@
+# This policy applies only to the separately built solver adapter.
+[licenses]
+confidence-threshold = 0.9
+allow = ["Apache-2.0", "MIT"]
+exceptions = [
+    { crate = "jagua-rs@2.0.0", allow = ["MPL-2.0"] },
+    { crate = "slotmap@1.1.1", allow = ["Zlib"] },
+    { crate = "unicode-ident@1.0.27", allow = ["Unicode-3.0"] },
+]
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+
+[advisories]
+version = 2
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = ["https://github.com/JeroenGar/sparrow"]
+required-git-spec = "rev"
