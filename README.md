@@ -45,6 +45,8 @@ No function promises the shortest possible strip. `Packing::density_ppm` reports
 
 Input that cannot be packed is an error that says which argument is wrong, or gives the position of the first item that does not fit, from 0 in the list as passed. A result that does not fit in 64 bits is an error too, never a wrong number.
 
+See [print use cases](docs/USE-CASES.md) for footprint selection, repeat jobs, bleed and paired outputs.
+
 ## Printing irregular artwork
 
 Enable `--features print` for a lossless RGBA8 PNG and an optional separate SVG.
