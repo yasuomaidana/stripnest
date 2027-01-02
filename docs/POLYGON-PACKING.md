@@ -2,14 +2,14 @@
 
 ## Decision and implementation plan
 
-Keep the rectangle solver and add a polygon entry point. [jagua-rs](https://github.com/JeroenGar/jagua-rs)
+The core keeps the rectangle solver and provides a polygon entry point. [jagua-rs](https://github.com/JeroenGar/jagua-rs)
 separates collision queries from search. Its example left-bottom-fill solver samples
 positions and the authors advise against using it for production. The
 [Sparrow optimizer](https://github.com/JeroenGar/sparrow) uses floating-point geometry
 and timed search phases. Neither supplies our integer placements, completed-round
-replay and bound against the existing rectangle search. Retain their separation
-of cheap rejection, detailed collision queries and layout optimization, without
-adding a dependency or copying source.
+replay and bound against the existing rectangle search. The [optional adapter](../adapters/sparrow/README.md) uses both upstream
+libraries for proposal generation. The core checks the rounded result against
+the original geometry and retains a feasible baseline.
 
 1. Validate simple rings, normalize to the bounding box and triangulate once.
    Use the same optional counterclockwise quarter turn as the rectangle API.

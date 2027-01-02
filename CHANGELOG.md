@@ -16,6 +16,10 @@ All notable changes to this project are recorded here. The format is [Keep a Cha
   PNG and can add four registration squares and a separate SVG cutting file.
 - `PrintFiles::ink_density_ppm` measures nontransparent artwork coverage over
   the full sheet, excluding registration marks and margins from the numerator.
+- `validate_polygon_layout` checks external placements on the integer grid.
+  `print::render_with` renders one validated plan into both outputs.
+- A separately built Rust 1.101 adapter adds cold and warm starts for Sparrow
+  with jagua-rs. Timed results require saved placements for exact replay.
 
 ### Limitations
 

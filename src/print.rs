@@ -68,6 +68,42 @@ pub fn render<K: Clone>(
     images: &[Artwork<'_, K>],
     options: PackOptions,
 ) -> Result<PrintFiles<K>, Failure> {
+    render_inner(sheet, images, |w, items, c| {
+        Ok(pack_polygons(w, items, c, options)?)
+    })
+}
+
+/// Render with a custom layout engine or saved placements. The callback receives
+/// the exact protected footprints, film width and clearances including marks.
+/// Its result must be in input order. The renderer checks every pose again and
+/// recomputes keys, length and density before writing either output. Store these
+/// placements for replay. The returned layout has zero internal rounds.
+///
+/// # Errors
+///
+/// In addition to [render] errors, rejects infeasible or missing placements.
+pub fn render_with<K: Clone>(
+    sheet: &Sheet,
+    images: &[Artwork<'_, K>],
+    layout: impl FnOnce(i64, &[PolygonItem<'_, K>], Clearance) -> Result<Packing<K>, crate::PackError>,
+) -> Result<PrintFiles<K>, Failure> {
+    render_inner(sheet, images, |w, items, c| {
+        let candidate = layout(w, items, c)?;
+        let poses: Vec<_> = candidate
+            .placements
+            .iter()
+            .map(|p| ((p.x, p.y), p.turned))
+            .collect();
+        crate::validate_polygon_layout(w, items, c, &poses)?
+            .ok_or_else(|| "invalid external placement".into())
+    })
+}
+
+fn render_inner<K: Clone>(
+    sheet: &Sheet,
+    images: &[Artwork<'_, K>],
+    layout: impl FnOnce(i64, &[PolygonItem<'_, K>], Clearance) -> Result<Packing<K>, Failure>,
+) -> Result<PrintFiles<K>, Failure> {
     let w = i64::from(sheet.width);
     let mark = i64::from(sheet.register);
     if images.is_empty()
@@ -96,7 +132,7 @@ pub fn render<K: Clone>(
         .zip(&rings)
         .map(|(img, ring)| PolygonItem::new(img.key.clone(), ring).with_may_turn(img.may_turn))
         .collect();
-    let packing = pack_polygons(w, &items, clearance, options)?;
+    let packing = layout(w, &items, clearance)?;
     let h = packing.strip_length;
     let height = u32::try_from(h)?;
     let area = i128::from(w) * i128::from(h);

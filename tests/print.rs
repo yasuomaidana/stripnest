@@ -116,3 +116,25 @@ fn malformed_jobs() {
     stock.register = 1;
     assert!(render(&stock, &[art(1, &[INK])], PackOptions::rounds(1)).is_err());
 }
+
+#[test]
+fn replay_saved_layout_and_reject_invalid_poses() {
+    use stripnest::print::render_with;
+    let mut stock = sheet(8);
+    stock.register = 1;
+    stock.cut_mask = true;
+    let images = [art(2, &[INK; 4]), art(2, &[FAINT; 4])];
+    let original = render(&stock, &images, PackOptions::rounds(1)).unwrap();
+    let saved = original.packing;
+    let replay = render_with(&stock, &images, |_, _, _| Ok(saved.clone())).unwrap();
+    assert_eq!(replay.print_png, original.print_png);
+    assert_eq!(replay.cut_svg, original.cut_svg);
+    assert!(
+        render_with(&stock, &images, |_, _, _| {
+            let mut stale = saved;
+            stale.placements[0].y = 0;
+            Ok(stale)
+        })
+        .is_err()
+    );
+}

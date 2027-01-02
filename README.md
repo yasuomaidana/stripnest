@@ -47,6 +47,15 @@ Input that cannot be packed is an error that says which argument is wrong, or gi
 
 See [print use cases](docs/USE-CASES.md) for footprint selection, repeat jobs, bleed and paired outputs.
 
+## Optional Sparrow solver
+
+The [Rust 1.101 adapter](adapters/sparrow/README.md) uses Sparrow and jagua-rs
+for timed polygon optimization. It accepts only shorter proposals that pass
+`validate_polygon_layout` on the original integer contours. For timed solver
+results, keep the accepted placements and replay them with `print::render_with`.
+The seed alone cannot reproduce the timed search. The separately built adapter
+does not change the default geometry or print dependencies.
+
 ## Printing irregular artwork
 
 Enable `--features print` for a lossless RGBA8 PNG and an optional separate SVG.
@@ -108,7 +117,7 @@ strips remain outside this implementation.
 
 ## Versions
 
-- The minimum Rust version is 1.88. Raising it is a minor version.
+- The minimum Rust version of the published library is 1.88. Raising it is a minor version.
 - A new minor version may give other placements for the same input. A patch version does not, unless it fixes an invalid result.
 - [`CHANGELOG.md`](CHANGELOG.md) lists the changes.
 

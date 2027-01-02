@@ -15,6 +15,27 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  solver:
+    name: Sparrow adapter (Rust 1.101)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: adapters/sparrow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: adapters/sparrow
+      - uses: taiki-e/install-action@cargo-deny
+      - run: cargo fmt --check
+      - run: cargo deny --locked check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked --release
+
   lint:
     name: Format and clippy
     runs-on: ubuntu-latest

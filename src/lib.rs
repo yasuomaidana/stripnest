@@ -64,7 +64,7 @@ mod skyline;
 pub use error::{InvalidInput, PackError};
 pub use options::PackOptions;
 pub use packing::{Clearance, Item, Packing, Placement};
-pub use polygon::{Point, PolygonItem, pack_polygons, rectangular_mask};
+pub use polygon::{Point, PolygonItem, pack_polygons, rectangular_mask, validate_polygon_layout};
 pub use search::pack_rectangles;
 pub use shelf::shelf_rectangles;
 

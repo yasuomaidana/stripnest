@@ -174,3 +174,42 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn check_external_layouts_in_original_units() {
+    use stripnest::validate_polygon_layout;
+    let c = Clearance {
+        item: 1,
+        edge: 2,
+        end: 3,
+    };
+    let items = [
+        PolygonItem::new(7, L),
+        PolygonItem::new(7, &[(0, 0), (3, 0), (3, 3), (0, 3)]).with_may_turn(true),
+    ];
+    let check = |poses: &[(Point, bool)]| validate_polygon_layout(10, &items, c, poses).unwrap();
+    let poses = [((2, 3), false), ((5, 6), true)];
+    let valid = check(&poses).unwrap();
+    assert_eq!((valid.strip_length, valid.density_ppm), (12, 241_667));
+    assert!(check(&poses[..1]).is_none());
+    for bad in [
+        ((2, 3), true),
+        ((1, 3), false),
+        ((3, 3), false),
+        ((2, 2), false),
+    ] {
+        assert!(check(&[bad, poses[1]]).is_none());
+    }
+    assert!(check(&[poses[0], ((4, 6), false)]).is_none());
+    assert_eq!(
+        validate_polygon_layout::<i32>(10, &[], c, &[])
+            .unwrap()
+            .unwrap()
+            .density_ppm,
+        0
+    );
+    assert_eq!(
+        validate_polygon_layout(10, &items, c, &[poses[0], ((5, i64::MAX), true)]),
+        Err(PackError::Overflow)
+    );
+}

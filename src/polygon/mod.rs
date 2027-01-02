@@ -310,6 +310,79 @@ pub fn rectangular_mask(width: i64, height: i64, margin: i64) -> Option<[Point; 
     ])
 }
 
+/// Check external placements against the original integer polygons and compute
+/// their totals. Poses in input order are ((left, bottom), counterclockwise turn).
+/// Returns `None` for a wrong count, forbidden turn, overlap or clearance violation.
+/// As in [pack_polygons], the square gap is conservative at diagonals.
+/// The result has zero internal rounds. Preserve the poses themselves for replay.
+///
+/// # Errors
+///
+/// Invalid strip or contour data and arithmetic overflow produce [PackError].
+pub fn validate_polygon_layout<K: Clone>(
+    width: i64,
+    items: &[PolygonItem<'_, K>],
+    c: Clearance,
+    poses: &[(Point, bool)],
+) -> Result<Option<Packing<K>>, PackError> {
+    crate::packing::validate::<()>(width, &[], c)?;
+    if items.len() != poses.len() {
+        return Ok(None);
+    }
+    let mut placed: Vec<(Shape, Point)> = Vec::with_capacity(items.len());
+    let mut placements = Vec::with_capacity(items.len());
+    let mut length = 0;
+    let mut area2 = 0i128;
+    for (i, (item, &(at @ (x, y), turned))) in items.iter().zip(poses).enumerate() {
+        let mut shape = Shape::new(item.contour, i)?;
+        if turned {
+            shape = shape.turned();
+        }
+        if (turned && !item.may_turn)
+            || x < c.edge
+            || y < c.end
+            || i128::from(x) + i128::from(shape.width) + i128::from(c.edge) > i128::from(width)
+        {
+            return Ok(None);
+        }
+        let end = y
+            .checked_add(shape.height)
+            .and_then(|v| v.checked_add(c.end))
+            .ok_or(PackError::Overflow)?;
+        if placed
+            .iter()
+            .any(|(s, p)| shape.conflicts(at, s, *p, c.item))
+        {
+            return Ok(None);
+        }
+        length = length.max(end);
+        // Disjoint shapes inside a valid i64 strip have twice-area below 2^127.
+        area2 += shape.twice_area();
+        placed.push((shape, at));
+        placements.push(Placement {
+            key: item.key.clone(),
+            x,
+            y,
+            turned,
+        });
+    }
+    let density_ppm = if length == 0 {
+        0
+    } else {
+        let parts = area2.checked_mul(500_000).ok_or(PackError::Overflow)?;
+        round_half_even(parts, i128::from(width) * i128::from(length))
+            .ok()
+            .and_then(|v| u32::try_from(v).ok())
+            .ok_or(PackError::Overflow)?
+    };
+    Ok(Some(Packing {
+        placements,
+        strip_length: length,
+        density_ppm,
+        rounds_completed: 0,
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
