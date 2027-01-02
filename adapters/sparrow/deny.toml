@@ -3,9 +3,9 @@
 confidence-threshold = 0.9
 allow = ["Apache-2.0", "MIT"]
 exceptions = [
-    { crate = "jagua-rs@=2.0.0", allow = ["MPL-2.0"] },
-    { crate = "slotmap@=1.1.1", allow = ["Zlib"] },
-    { crate = "unicode-ident@=1.0.27", allow = ["Unicode-3.0"] },
+    { crate = "jagua-rs@2.0.0", allow = ["MPL-2.0"] },
+    { crate = "slotmap@1.1.1", allow = ["Zlib"] },
+    { crate = "unicode-ident@1.0.27", allow = ["Unicode-3.0"] },
 ]
 
 [bans]
